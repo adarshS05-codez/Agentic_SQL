@@ -1,0 +1,96 @@
+@use "../../_vars" as *;
+
+.investigation-report {
+  .report-section {
+    background: $white;
+    border: 1px solid $border;
+    border-radius: $radius-md;
+    box-shadow: $shadow-xs;
+    padding: 24px;
+    margin-bottom: 16px;
+    overflow: hidden;
+
+    h3 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: $text-primary;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid $border-soft;
+    }
+
+    p {
+      font-size: 13.5px;
+      color: $text-primary;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .evidence-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+
+    .evidence-cell {
+      min-width: 0;
+      background: $off-white;
+      border: 1px solid $border-soft;
+      border-radius: $radius-sm;
+      padding: 12px 14px;
+
+      .label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: $text-muted;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .value {
+        font-size: 14px;
+        color: $text-primary;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+    }
+  }
+
+  .sql-snippet {
+    background: $off-white;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    padding: 10px 14px;
+    font-family: monospace;
+    font-size: 12.5px;
+    color: $text-primary;
+    overflow-x: auto;
+    margin-bottom: 16px;
+  }
+
+  .agent-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+
+    span {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: $radius-pill;
+      background: $lime;
+      color: $lime-text;
+      text-transform: uppercase;
+    }
+  }
+}
+
+.run-btn-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}

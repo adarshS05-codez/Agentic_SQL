@@ -1,0 +1,68 @@
+@use "../../_vars" as *;
+
+.alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alert-item {
+  background: $white;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  box-shadow: $shadow-xs;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  transition: background 0.1s;
+
+  &.unread {
+    border-left: 3px solid $accent;
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+
+    &.high { background: $danger; }
+    &.medium { background: $warning; }
+    &.low { background: $success; }
+  }
+
+  &__body {
+    flex: 1;
+
+    .title {
+      font-size: 14px;
+      font-weight: 600;
+      color: $text-primary;
+      margin-bottom: 4px;
+    }
+
+    .message {
+      font-size: 13px;
+      color: $text-secondary;
+      line-height: 1.5;
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+
+      .time {
+        font-size: 12px;
+        color: $text-muted;
+      }
+    }
+  }
+
+  &__action {
+    flex-shrink: 0;
+  }
+}

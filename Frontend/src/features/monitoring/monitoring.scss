@@ -1,0 +1,83 @@
+@use "../../_vars" as *;
+
+.alert-box {
+  padding: 12px 16px;
+  border-radius: $radius-sm;
+  font-size: 13.5px;
+  margin-bottom: 20px;
+
+  &.error {
+    background: $danger-light;
+    color: $danger;
+    border: 1px solid #fca5a5;
+  }
+
+  &.success {
+    background: $success-light;
+    color: $success;
+    border: 1px solid #86efac;
+  }
+
+  &.info {
+    background: $accent-light;
+    color: $accent;
+    border: 1px solid #93c5fd;
+  }
+}
+
+.detection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: $white;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  box-shadow: $shadow-xs;
+
+  p {
+    font-size: 13.5px;
+    color: $text-secondary;
+  }
+}
+
+.anomaly-row {
+  td:first-child { font-weight: 500; }
+}
+
+.deviation {
+  font-weight: 600;
+
+  &.positive { color: $danger; }
+  &.negative { color: $success; }
+}
+
+.chart-wrap {
+  padding: 20px;
+}
+
+.recommendation-list {
+  list-style: none;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+    font-size: 13.5px;
+    color: $text-primary;
+    border-bottom: 1px solid $border-soft;
+
+    &:last-child { border-bottom: none; }
+
+    &::before {
+      content: "→";
+      color: $accent;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+  }
+}
