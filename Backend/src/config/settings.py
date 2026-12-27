@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/ecommerce_monitoring"
+    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/cereon_db"
     SECRET_KEY: str = "cereon-dev-secret-key-change-in-production-12345"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080  # 7 days
@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     FROM_EMAIL: str = ""
 
     MAX_DISCOUNT_PERCENT: float | None = None
+    CORS_ORIGINS: str = ""
 
     class Config:
         env_file = ".env"
