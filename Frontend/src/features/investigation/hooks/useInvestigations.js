@@ -4,6 +4,7 @@ import { investigationApi } from "../services/investigation.api";
 export function useInvestigationList() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     investigationApi.list()
@@ -11,7 +12,17 @@ export function useInvestigationList() {
       .finally(() => setLoading(false));
   }, []);
 
-  return { items, loading };
+  const deleteInvestigation = async (id) => {
+    setDeletingId(id);
+    try {
+      await investigationApi.remove(id);
+      setItems((prev) => prev.filter((item) => item.id !== id));
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return { items, loading, deletingId, deleteInvestigation };
 }
 
 export function useInvestigationDetails(id) {

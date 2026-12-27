@@ -9,22 +9,29 @@ from src.services.file_service import parse_file_to_dataframe
 from src.services import analytics_service, anomaly_service
 
 
-def _get_latest_user_dataframe(current_user: User, db: Session):
-    batch = (
-        db.query(ImportBatch)
-        .filter(ImportBatch.user_id == current_user.id, ImportBatch.status == "completed")
-        .order_by(ImportBatch.uploaded_at.desc())
-        .first()
+def _get_target_user_dataframe(current_user: User, db: Session, batch_id: int | None = None):
+    query = db.query(ImportBatch).filter(
+        ImportBatch.user_id == current_user.id,
+        ImportBatch.status == "completed",
     )
+    if batch_id is not None:
+        batch = query.filter(ImportBatch.id == batch_id).first()
+    else:
+        batch = query.order_by(ImportBatch.uploaded_at.desc()).first()
+
     if not batch:
         return None, None
 
     target_path = Path(batch.file_path)
     if not target_path.exists():
-        return None, None
+        return None, batch
 
     df = parse_file_to_dataframe(target_path)
     return df, batch
+
+
+def _get_latest_user_dataframe(current_user: User, db: Session):
+    return _get_target_user_dataframe(current_user, db, batch_id=None)
 
 
 def get_business_overview(current_user: User, db: Session) -> dict:
@@ -120,62 +127,135 @@ def get_sales_trends(
     }
 
 
-def run_anomaly_detection_controller(current_user: User, db: Session) -> list[dict]:
-    df, batch = _get_latest_user_dataframe(current_user, db)
+def _is_legacy_or_statistical(rec: Anomaly, meta: dict) -> bool:
+    if meta.get("legacy") or meta.get("finding_category") == "statistical_observation":
+        return True
+    desc = (rec.description or "").lower()
+    return "deviates from expected median" in desc or "pyod" in desc or "iqr" in desc or meta.get("issue_type") == "Unusual Pattern"
+
+
+def _build_anomaly_response(rec: Anomaly, batch: ImportBatch, df, col_map: dict | None) -> dict:
+    meta = anomaly_service.parse_anomaly_metadata(rec.description)
+    row_index = meta.get("row_index")
+    record_summary = {}
+    record_data = {}
+
+    if df is not None and col_map is not None:
+        target_idx = row_index if isinstance(row_index, int) and 1 <= row_index <= len(df) else None
+        if target_idx is not None:
+            details = anomaly_service.extract_row_details(df.iloc[target_idx - 1], target_idx, col_map)
+            record_summary = details["summary"]
+            record_data = details["raw_fields"]
+
+    record_key = meta.get("record_key") or record_summary.get("record_id") or (f"Row #{row_index}" if row_index else rec.metric_name)
+    sev_map = {"High": "Critical", "Medium": "Warning", "Low": "Info"}
+    severity = sev_map.get(rec.severity, rec.severity)
+    calc = meta.get("calculation_breakdown")
+    issues = meta.get("issues") or []
+    primary_issue = issues[0] if issues else {}
+
+    expected_val = primary_issue.get("expected_value")
+    if expected_val is None and calc and primary_issue.get("issue_type") == "Order Total Mismatch":
+        expected_val = calc.get("calculated_total")
+
+    actual_val = primary_issue.get("actual_value")
+    if actual_val is None:
+        actual_val = float(rec.observed_value)
+
+    diff_val = primary_issue.get("difference")
+    if diff_val is None and calc and primary_issue.get("issue_type") == "Order Total Mismatch":
+        diff_val = calc.get("difference")
+
+    return {
+        "id": rec.id,
+        "dataset_id": batch.id,
+        "dataset_name": batch.file_name,
+        "total_rows": len(df) if df is not None else batch.total_rows,
+        "row_index": row_index,
+        "record_key": record_key,
+        "metric_name": rec.metric_name,
+        "observed_value": actual_val,
+        "expected_value": expected_val,
+        "difference": diff_val,
+        "severity": severity,
+        "issue_type": meta.get("issue_type") or "Business Rule Violation",
+        "issue_title": meta.get("issue_title") or "Validation Issue",
+        "description": meta.get("summary") or rec.description,
+        "issues": issues,
+        "calculation_breakdown": calc,
+        "record_summary": record_summary,
+        "record_data": record_data,
+        "status": rec.status,
+        "detected_at": rec.detected_at.isoformat() if rec.detected_at else None,
+    }
+
+
+def run_anomaly_detection_controller(current_user: User, db: Session, batch_id: int | None = None) -> list[dict]:
+    df, batch = _get_target_user_dataframe(current_user, db, batch_id=batch_id)
     if df is None or batch is None:
         return []
 
-    raw_anomalies = anomaly_service.run_anomaly_detection(df)
-    saved_records = []
+    # Clear previous un-investigated anomalies for this batch so re-runs don't duplicate rows
+    db.query(Anomaly).filter(
+        Anomaly.user_id == current_user.id,
+        Anomaly.import_batch_id == batch.id,
+        Anomaly.status == "open",
+    ).delete(synchronize_session=False)
 
-    # Store in database
+    existing_investigated_keys = set()
+    for a in db.query(Anomaly).filter(
+        Anomaly.user_id == current_user.id,
+        Anomaly.import_batch_id == batch.id,
+        Anomaly.status != "open",
+    ).all():
+        meta = anomaly_service.parse_anomaly_metadata(a.description)
+        if not _is_legacy_or_statistical(a, meta):
+            existing_investigated_keys.add((meta.get("row_index"), meta.get("record_key"), meta.get("issue_type")))
+
+    raw_anomalies = anomaly_service.run_anomaly_detection(df)
+    saved_orm: list[Anomaly] = []
+
     for anom in raw_anomalies:
+        key = (anom.get("row_index"), anom.get("record_key"), anom.get("issue_type"))
+        if key in existing_investigated_keys:
+            continue
         rec = Anomaly(
             user_id=current_user.id,
             import_batch_id=batch.id,
             metric_name=anom["metric_name"],
             observed_value=anom["observed_value"],
             expected_value=anom["expected_value"],
-            deviation_percentage=anom["deviation_percentage"],
+            deviation_percentage=0.0,
             severity=anom["severity"],
-            description=anom["description"],
+            description=anomaly_service.serialize_anomaly_metadata(anom),
             status="open",
         )
         db.add(rec)
         db.flush()
-        saved_records.append({
-            "id": rec.id,
-            "metric_name": rec.metric_name,
-            "observed_value": float(rec.observed_value),
-            "expected_value": float(rec.expected_value),
-            "deviation_percentage": float(rec.deviation_percentage),
-            "severity": rec.severity,
-            "description": rec.description,
-            "status": rec.status,
-        })
+        saved_orm.append(rec)
 
     db.commit()
-    return saved_records
+    col_map = anomaly_service.detect_column_mapping([str(c) for c in df.columns])
+    return [_build_anomaly_response(r, batch, df, col_map) for r in saved_orm]
 
 
-def get_monitoring_results(current_user: User, db: Session) -> list[dict]:
+def get_monitoring_results(current_user: User, db: Session, batch_id: int | None = None) -> list[dict]:
+    df, batch = _get_target_user_dataframe(current_user, db, batch_id=batch_id)
+    if batch is None:
+        return []
+
     records = (
         db.query(Anomaly)
-        .filter(Anomaly.user_id == current_user.id)
-        .order_by(Anomaly.detected_at.desc())
+        .filter(Anomaly.user_id == current_user.id, Anomaly.import_batch_id == batch.id)
+        .order_by(Anomaly.detected_at.desc(), Anomaly.id.asc())
         .all()
     )
-    return [
-        {
-            "id": r.id,
-            "metric_name": r.metric_name,
-            "observed_value": float(r.observed_value),
-            "expected_value": float(r.expected_value),
-            "deviation_percentage": float(r.deviation_percentage),
-            "severity": r.severity,
-            "description": r.description,
-            "status": r.status,
-        }
-        for r in records
-    ]
+    col_map = anomaly_service.detect_column_mapping([str(c) for c in df.columns]) if df is not None else None
+    results = []
+    for r in records:
+        meta = anomaly_service.parse_anomaly_metadata(r.description)
+        if _is_legacy_or_statistical(r, meta):
+            continue
+        results.append(_build_anomaly_response(r, batch, df, col_map))
+    return results
 

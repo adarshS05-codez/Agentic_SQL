@@ -14,8 +14,6 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     import_batches = relationship("ImportBatch", back_populates="user")
-    orders = relationship("Order", back_populates="user")
     anomalies = relationship("Anomaly", back_populates="user")
     investigations = relationship("Investigation", back_populates="user")
-    alerts = relationship("Alert", back_populates="user")
 

@@ -45,3 +45,12 @@ def list_investigations(
     db: Session = Depends(get_db)
 ):
     return investigation_controller.list_investigations(current_user, db)
+
+
+@router.delete("/{investigation_id}")
+def delete_investigation(
+    investigation_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    return investigation_controller.delete_investigation(investigation_id, current_user, db)

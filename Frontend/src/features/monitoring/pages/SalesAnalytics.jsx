@@ -80,6 +80,23 @@ function DynamicAgentChart({ chart }) {
   );
 }
 
+import FormattedMarkdown from "../../../utils/formatMarkdown";
+
+function formatCellValue(val) {
+  if (val === null || val === undefined || val === "") return "—";
+  if (typeof val === "number") {
+    return Number.isInteger(val) ? val.toLocaleString() : val.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+  return String(val);
+}
+
+function formatSqlMultiline(sql) {
+  if (!sql) return "";
+  return String(sql)
+    .replace(/\s+(FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|LEFT JOIN|RIGHT JOIN|INNER JOIN|JOIN)\s+/gi, "\n$1 ")
+    .trim();
+}
+
 export default function SalesAnalytics() {
   const {
     trendData, period, setPeriod, selectedMetric, setSelectedMetric,
@@ -165,27 +182,33 @@ export default function SalesAnalytics() {
               </div>
             )}
 
-            <p style={{ fontSize: "14px", color: "#0f1117", lineHeight: "1.6", whiteSpace: "pre-line", marginBottom: "12px" }}>
-              {aiResponse.explanation}
-            </p>
+            <div style={{ marginBottom: "12px" }}>
+              <FormattedMarkdown text={aiResponse.explanation} />
+            </div>
 
             {aiResponse.sql_result?.sql && (
               <div style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "8px 12px",
+                padding: "10px 14px",
                 borderRadius: "8px",
                 background: "#ffffff",
                 border: "1px solid #e6e8ec",
-                fontSize: "12px",
-                fontFamily: "monospace",
-                color: "#374151",
-                overflowX: "auto",
                 marginBottom: "12px"
               }}>
-                <Database size={13} color="#2563eb" style={{ flexShrink: 0 }} />
-                <span>{aiResponse.sql_result.sql}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", color: "#6b7280" }}>
+                  <Database size={13} color="#2563eb" />
+                  <span>Executed SQL Query</span>
+                </div>
+                <pre style={{
+                  margin: 0,
+                  fontSize: "12.5px",
+                  lineHeight: "1.55",
+                  fontFamily: "monospace",
+                  color: "#1f2937",
+                  whiteSpace: "pre-wrap",
+                  overflowX: "auto",
+                }}>
+                  {formatSqlMultiline(aiResponse.sql_result.sql)}
+                </pre>
               </div>
             )}
 
@@ -203,7 +226,7 @@ export default function SalesAnalytics() {
                     {sqlRows.slice(0, 12).map((row, idx) => (
                       <tr key={idx}>
                         {sqlCols.map((c) => (
-                          <td key={c}>{row[c] === null || row[c] === undefined ? "—" : String(row[c])}</td>
+                          <td key={c}>{formatCellValue(row[c])}</td>
                         ))}
                       </tr>
                     ))}

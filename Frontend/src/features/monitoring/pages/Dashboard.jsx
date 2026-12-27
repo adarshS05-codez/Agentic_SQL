@@ -3,9 +3,33 @@ import DashboardLayout from "../../../layouts/DashboardLayout";
 import { useDashboardOverview } from "../hooks/useMonitoring";
 import {
   TrendingUp, ShoppingCart, DollarSign, XCircle, AlertCircle,
-  BarChart2, AlertTriangle, Upload, Database
+  BarChart2, AlertTriangle, Upload, Database, Package, Percent, IndianRupee, Hash
 } from "lucide-react";
 import "../monitoring.scss";
+
+function getKpiIcon(label) {
+  const l = String(label || "").toLowerCase();
+  if (l.includes("percent") || l.includes("pct") || l.includes("rate")) return <Percent size={18} />;
+  if (l.includes("quantity") || l.includes("qty") || l.includes("unit") && !l.includes("price")) return <Package size={18} />;
+  if (l.includes("price") || l.includes("amount") || l.includes("tax") || l.includes("fee") || l.includes("revenue") || l.includes("sales") || l.includes("discount") || l.includes("cost")) {
+    return <IndianRupee size={18} />;
+  }
+  return <Hash size={18} />;
+}
+
+function isCurrencyMetric(label) {
+  const l = String(label || "").toLowerCase();
+  return !l.includes("percent") && !l.includes("pct") && (
+    l.includes("price") || l.includes("amount") || l.includes("tax") ||
+    l.includes("fee") || l.includes("revenue") || l.includes("sales") ||
+    l.includes("discount") || l.includes("cost")
+  );
+}
+
+function isPercentMetric(label) {
+  const l = String(label || "").toLowerCase();
+  return l.includes("percent") || l.includes("pct") || l.includes("rate");
+}
 
 export default function Dashboard() {
   const { kpis, anomalies, loading, error, hasData } = useDashboardOverview();
@@ -48,7 +72,7 @@ export default function Dashboard() {
               <div className="quick-action-card__icon"><AlertTriangle size={18} color="#ea580c" /></div>
               <div>
                 <h3>Inspect Anomalies ({anomalies.length})</h3>
-                <p>PyOD ECOD + root-cause reports</p>
+                <p>Business rule checks + root-cause reports</p>
               </div>
             </button>
           </div>
@@ -56,20 +80,34 @@ export default function Dashboard() {
           {/* Universal Dynamic KPI Grid */}
           <div className="kpi-grid">
             {kpis.kpi_metrics && kpis.kpi_metrics.length > 0 ? (
-              kpis.kpi_metrics.map((m, idx) => (
-                <div className="kpi-card" key={idx}>
-                  <div className={`kpi-card__icon ${idx % 3 === 0 ? "blue" : (idx % 3 === 1 ? "green" : "amber")}`}>
-                    <DollarSign size={18} />
+              kpis.kpi_metrics.map((m, idx) => {
+                const isPct = isPercentMetric(m.label);
+                const isCurr = isCurrencyMetric(m.label);
+                const prefix = isCurr ? "₹" : "";
+                const mainVal = isPct ? m.average : m.total;
+                const mainSuffix = isPct ? "%" : "";
+                const subLabel = isPct
+                  ? `Range: ${m.min ?? 0}% – ${m.max ?? 0}%`
+                  : `Avg: ${prefix}${typeof m.average === "number" ? m.average.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : m.average}`;
+
+                return (
+                  <div className="kpi-card" key={idx}>
+                    <div className={`kpi-card__icon ${idx % 3 === 0 ? "blue" : (idx % 3 === 1 ? "green" : "amber")}`}>
+                      {getKpiIcon(m.label)}
+                    </div>
+                    <div className="kpi-card__label">
+                      {m.label} {isPct ? "(Avg)" : "(Total)"}
+                    </div>
+                    <div className="kpi-card__value">
+                      {prefix}{typeof mainVal === "number" ? mainVal.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : mainVal}{mainSuffix}
+                    </div>
+                    <div className="kpi-card__sub">
+                      {subLabel}
+                      {m.min !== undefined && m.max !== undefined && !isPct ? ` · Min ${prefix}${Number(m.min).toLocaleString("en-IN")} / Max ${prefix}${Number(m.max).toLocaleString("en-IN")}` : ""}
+                    </div>
                   </div>
-                  <div className="kpi-card__label">{m.label} (Total)</div>
-                  <div className="kpi-card__value">
-                    {typeof m.total === "number" ? m.total.toLocaleString("en-IN") : m.total}
-                  </div>
-                  <div className="kpi-card__sub">
-                    Avg: {typeof m.average === "number" ? m.average.toLocaleString("en-IN") : m.average}
-                  </div>
-                </div>
-              ))
+                );
+              })
             ) : (
               <>
                 <div className="kpi-card">

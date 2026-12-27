@@ -23,5 +23,4 @@ class Anomaly(Base):
     user = relationship("User", back_populates="anomalies")
     import_batch = relationship("ImportBatch", back_populates="anomalies")
     investigations = relationship("Investigation", back_populates="anomaly")
-    alerts = relationship("Alert", back_populates="anomaly")
 

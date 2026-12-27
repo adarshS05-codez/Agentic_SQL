@@ -11,7 +11,6 @@ import UploadData from "../features/ingestion/pages/UploadData";
 import ImportHistory from "../features/ingestion/pages/ImportHistory";
 import InvestigationList from "../features/investigation/pages/InvestigationList";
 import InvestigationDetails from "../features/investigation/pages/InvestigationDetails";
-import Alerts from "../features/alerts/pages/Alerts";
 
 export default function AppRoutes() {
   return (
@@ -28,7 +27,6 @@ export default function AppRoutes() {
       <Route path="/anomalies" element={<ProtectedRoute><AnomalyDashboard /></ProtectedRoute>} />
       <Route path="/investigations" element={<ProtectedRoute><InvestigationList /></ProtectedRoute>} />
       <Route path="/investigations/:id" element={<ProtectedRoute><InvestigationDetails /></ProtectedRoute>} />
-      <Route path="/alerts" element={<ProtectedRoute><Alerts /></ProtectedRoute>} />
     </Routes>
   );
 }

@@ -11,7 +11,6 @@ PROFILING_SYSTEM_PROMPT = (
     "Never guess numbers. Answer concisely based only on tool outputs."
 )
 
-
 def data_profiling_node(state: InvestigationState, config: RunnableConfig) -> dict:
     """LangGraph node for the Data Profiling Specialist.
     Answers structural dataset questions (row count, missing values, duplicates, column types)

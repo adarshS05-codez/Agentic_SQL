@@ -253,8 +253,18 @@ export default function UploadData() {
                         <td style={{ fontSize: "13px", color: "#374151" }}>
                           {c.confirmed_meaning || c.proposed_meaning || c.suggested_label || "—"}
                         </td>
-                        <td style={{ fontSize: "12px", fontWeight: 600, color: c.status === "confirmed" ? "#16a34a" : (c.needs_clarification ? "#d97706" : "#6b7280") }}>
-                          {c.status === "confirmed" ? "Confirmed" : (c.needs_clarification ? "Needs review" : "Inferred")}
+                        <td>
+                          <span style={{
+                            display: "inline-block",
+                            fontSize: "11.5px",
+                            fontWeight: 600,
+                            padding: "2px 9px",
+                            borderRadius: "999px",
+                            background: c.status === "confirmed" ? "#dcfce7" : (c.needs_clarification ? "#fef3c7" : "#f1f5f9"),
+                            color: c.status === "confirmed" ? "#166534" : (c.needs_clarification ? "#b45309" : "#475569"),
+                          }}>
+                            {c.status === "confirmed" ? "Verified" : (c.needs_clarification ? "Needs Review" : "Auto-detected")}
+                          </span>
                         </td>
                       </tr>
                     ))}

@@ -94,3 +94,9 @@
   justify-content: flex-end;
   margin-bottom: 20px;
 }
+
+.severity-badge {
+  &.critical { background: $danger-light; color: $danger; }
+  &.warning { background: #fef3c7; color: #b45309; }
+  &.info { background: $accent-light; color: $accent; }
+}

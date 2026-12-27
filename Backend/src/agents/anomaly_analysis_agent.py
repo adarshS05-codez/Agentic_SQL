@@ -35,6 +35,7 @@ def anomaly_analysis_node(state: InvestigationState, config: RunnableConfig) -> 
         db=db,
         shared_rows=sql_rows or None,
         result_sink=sink,
+        anomaly_context=anomaly_ctx,
     )
 
     # Step 3: Run the bounded LangGraph ToolNode loop so the LLM chooses and executes tools (max 3 hops)

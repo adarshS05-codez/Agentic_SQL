@@ -18,7 +18,6 @@ class ImportBatch(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="import_batches")
-    orders = relationship("Order", back_populates="import_batch")
     anomalies = relationship("Anomaly", back_populates="import_batch")
     dataset_schema = relationship("DatasetSchema", back_populates="import_batch", uselist=False)
 

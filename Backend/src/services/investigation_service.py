@@ -48,3 +48,22 @@ def list_user_investigations(db: Session, user_id: int) -> list[Investigation]:
         .all()
     )
 
+
+def delete_investigation_report(db: Session, user_id: int, investigation_id: int) -> bool:
+    inv = get_investigation_by_id(db, user_id, investigation_id)
+    if not inv:
+        return False
+
+    anomaly_id = inv.anomaly_id
+    db.delete(inv)
+    db.flush()
+
+    remaining = db.query(Investigation).filter(Investigation.anomaly_id == anomaly_id).count()
+    if remaining == 0:
+        anomaly = db.query(Anomaly).filter(Anomaly.id == anomaly_id, Anomaly.user_id == user_id).first()
+        if anomaly:
+            anomaly.status = "open"
+
+    db.commit()
+    return True
+

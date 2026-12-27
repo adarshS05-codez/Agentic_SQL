@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     FROM_EMAIL: str = ""
 
+    MAX_DISCOUNT_PERCENT: float | None = None
+
     class Config:
         env_file = ".env"
 

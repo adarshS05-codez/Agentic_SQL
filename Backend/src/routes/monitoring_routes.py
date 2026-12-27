@@ -29,15 +29,17 @@ def get_sales_trends(
 
 @router.post("/run-detection")
 def run_detection(
+    batch_id: int | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    return monitoring_controller.run_anomaly_detection_controller(current_user, db)
+    return monitoring_controller.run_anomaly_detection_controller(current_user, db, batch_id=batch_id)
 
 
 @router.get("/results")
 def get_results(
+    batch_id: int | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    return monitoring_controller.get_monitoring_results(current_user, db)
+    return monitoring_controller.get_monitoring_results(current_user, db, batch_id=batch_id)

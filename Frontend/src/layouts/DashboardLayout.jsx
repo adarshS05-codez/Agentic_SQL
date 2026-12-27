@@ -1,7 +1,7 @@
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Upload, BarChart2, AlertTriangle,
-  Search, Bell, LogOut, Sparkles, Plus
+  Search, LogOut, Sparkles, Plus
 } from "lucide-react";
 import { useAuth } from "../features/auth/hooks/useAuth";
 import "./dashboard.scss";
@@ -12,7 +12,6 @@ const navItems = [
   { to: "/analytics", icon: BarChart2, label: "AI SQL & Analytics" },
   { to: "/anomalies", icon: AlertTriangle, label: "Anomalies" },
   { to: "/investigations", icon: Search, label: "Investigations" },
-  { to: "/alerts", icon: Bell, label: "Alerts" },
 ];
 
 export default function DashboardLayout({ children, title }) {
