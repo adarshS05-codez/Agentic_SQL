@@ -12,6 +12,7 @@
   left: 0;
   height: 100vh;
   z-index: 100;
+  box-shadow: 2px 0 12px rgba(15, 17, 23, 0.02);
 
   &__logo {
     display: flex;
@@ -105,24 +106,29 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
-  border-radius: $radius-sm;
+  padding: 9px 12px;
+  border-radius: 10px;
   font-size: 13.5px;
   font-weight: 500;
   color: $text-secondary;
-  transition: background 0.12s, color 0.12s;
+  border: 1px solid transparent;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
   cursor: pointer;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
   text-decoration: none;
 
-  .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .nav-icon { width: 17px; height: 17px; flex-shrink: 0; }
 
   &:hover { background: $surface; color: $text-primary; }
 
   &.active {
-    background: $accent-light;
-    color: $accent;
+    background: $white;
+    color: $text-primary;
     font-weight: 600;
+    border-color: $border;
+    box-shadow: 0 1px 3px rgba(15, 17, 23, 0.05);
+
+    .nav-icon { color: $accent; }
   }
 }
 
@@ -189,10 +195,11 @@
 }
 
 .top-bar {
-  background: $white;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid $border;
   padding: 0 28px;
-  height: 56px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -298,9 +305,15 @@
 .kpi-card {
   background: $white;
   border: 1px solid $border;
-  border-radius: $radius-md;
-  box-shadow: $shadow-xs;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 17, 23, 0.04);
   padding: 20px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 17, 23, 0.06);
+  }
 
   &__label {
     font-size: 12px;
@@ -344,8 +357,8 @@
 .section-card {
   background: $white;
   border: 1px solid $border;
-  border-radius: $radius-md;
-  box-shadow: $shadow-xs;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 17, 23, 0.04);
   padding: 24px;
   margin-bottom: 20px;
 

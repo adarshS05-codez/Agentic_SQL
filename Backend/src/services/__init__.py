@@ -7,7 +7,9 @@ from src.services import (
     validation_service,
     analytics_service,
     anomaly_service,
+    investigation_context_service,
     investigation_service,
+    monitoring_service,
 )
 
 __all__ = [
@@ -19,6 +21,8 @@ __all__ = [
     "validation_service",
     "analytics_service",
     "anomaly_service",
+    "investigation_context_service",
     "investigation_service",
+    "monitoring_service",
 ]
 

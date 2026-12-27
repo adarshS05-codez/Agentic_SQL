@@ -69,23 +69,74 @@ def compute_group_aggregation(
     agg: str = "sum",
     limit: int = 10,
 ) -> list[dict[str, Any]]:
-    if group_by not in df.columns or metric not in df.columns:
+    if group_by not in df.columns:
         return []
 
-    agg_func = "mean" if agg == "avg" else ("count" if agg == "count" else "sum")
+    if metric == "__count__":
+        grouped = (
+            df.groupby(group_by, dropna=True)
+            .size()
+            .reset_index(name="value")
+        )
+        grouped.columns = ["label", "value"]
+    else:
+        if metric not in df.columns:
+            return []
+        agg_map = {"sum": "sum", "avg": "mean", "mean": "mean", "count": "count", "min": "min", "max": "max"}
+        agg_func = agg_map.get((agg or "sum").lower(), "sum")
+        grouped = (
+            df.groupby(group_by, dropna=True)[metric]
+            .agg(agg_func)
+            .reset_index()
+        )
+        grouped.columns = ["label", "value"]
 
-    grouped = (
-        df.groupby(group_by, dropna=True)[metric]
-        .agg(agg_func)
-        .reset_index()
-    )
-    grouped.columns = ["label", "value"]
-    grouped = grouped.sort_values(by="value", ascending=False).head(limit)
+    grouped = grouped.sort_values(by="value", ascending=False)
+    if limit and limit > 0:
+        grouped = grouped.head(limit)
 
     return [
         {"label": _clean_val(row["label"]), "value": _clean_val(row["value"])}
         for _, row in grouped.iterrows()
     ]
+
+
+def build_custom_chart_payload(
+    df: pd.DataFrame,
+    x_col: str | None = None,
+    y_col: str | None = None,
+    agg: str = "sum",
+    limit: int = 10,
+) -> dict[str, Any]:
+    """Build Power BI-style customizable chart payload from any dataset columns."""
+    all_cols = [str(c) for c in df.columns]
+    numeric_cols = [str(c) for c in df.select_dtypes(include=[np.number]).columns if not str(c).lower().endswith("_id") and str(c).lower() != "id"]
+    dimension_cols = [
+        str(c) for c in df.columns
+        if str(c) not in numeric_cols and 2 <= df[c].nunique(dropna=True) <= 100
+    ]
+
+    chosen_x = x_col if x_col in all_cols else (dimension_cols[0] if dimension_cols else (all_cols[0] if all_cols else None))
+    chosen_y = y_col if (y_col == "__count__" or y_col in numeric_cols) else (numeric_cols[0] if numeric_cols else "__count__")
+    chosen_agg = (agg or "sum").lower()
+    if chosen_y == "__count__":
+        chosen_agg = "count"
+
+    rows = (
+        compute_group_aggregation(df, group_by=chosen_x, metric=chosen_y, agg=chosen_agg, limit=limit)
+        if chosen_x and chosen_y else []
+    )
+
+    return {
+        "x_col": chosen_x,
+        "y_col": chosen_y,
+        "agg": chosen_agg,
+        "limit": limit,
+        "all_columns": all_cols,
+        "dimension_columns": dimension_cols,
+        "numeric_columns": numeric_cols,
+        "data": rows,
+    }
 
 
 def compute_time_trend(

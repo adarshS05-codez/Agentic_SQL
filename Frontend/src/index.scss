@@ -91,13 +91,14 @@ input, select, textarea { font-family: inherit; outline: none; }
   background: $accent;
   color: $white;
   border: 1px solid $accent;
-  border-radius: $radius-sm;
+  border-radius: 10px;
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, transform 0.1s;
 
   &:hover { background: $accent-hover; border-color: $accent-hover; }
+  &:active { transform: scale(0.99); }
   &:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
@@ -109,13 +110,13 @@ input, select, textarea { font-family: inherit; outline: none; }
   background: $white;
   color: $text-primary;
   border: 1px solid $border;
-  border-radius: $radius-sm;
+  border-radius: 10px;
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 
-  &:hover { background: $surface; }
+  &:hover { background: $surface; border-color: #cbd5e1; }
   &:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
@@ -139,8 +140,8 @@ input, select, textarea { font-family: inherit; outline: none; }
 .table-wrap {
   background: $white;
   border: 1px solid $border;
-  border-radius: $radius-md;
-  box-shadow: $shadow-xs;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 17, 23, 0.04);
   overflow: hidden;
 
   table {

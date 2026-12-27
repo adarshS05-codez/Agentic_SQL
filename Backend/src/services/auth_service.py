@@ -21,7 +21,8 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def create_access_token(user_id: int) -> str:
-    expires = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire_minutes = max(settings.ACCESS_TOKEN_EXPIRE_MINUTES, 10080)
+    expires = datetime.now(timezone.utc) + timedelta(minutes=expire_minutes)
     payload = {"sub": str(user_id), "exp": expires}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 

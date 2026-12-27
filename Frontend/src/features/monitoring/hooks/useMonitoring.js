@@ -6,6 +6,7 @@ import { investigationApi } from "../../investigation/services/investigation.api
 export function useDashboardOverview() {
   const [kpis, setKpis] = useState(null);
   const [anomalies, setAnomalies] = useState([]);
+  const [trends, setTrends] = useState({ trends: [], segment_breakdown: [], metric_name: "", segment_column: "" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -13,10 +14,12 @@ export function useDashboardOverview() {
     Promise.all([
       monitoringApi.overview().catch(() => ({ data: null })),
       monitoringApi.results().catch(() => ({ data: [] })),
+      monitoringApi.salesTrends({ period: "daily" }).catch(() => ({ data: null })),
     ])
-      .then(([overviewRes, anomRes]) => {
+      .then(([overviewRes, anomRes, trendRes]) => {
         setKpis(overviewRes.data);
         setAnomalies(anomRes.data || []);
+        if (trendRes?.data) setTrends(trendRes.data);
       })
       .catch(() => setError("Could not load dashboard data"))
       .finally(() => setLoading(false));
@@ -31,7 +34,7 @@ export function useDashboardOverview() {
     )
   );
 
-  return { kpis, anomalies, loading, error, hasData };
+  return { kpis, anomalies, trends, loading, error, hasData };
 }
 
 export function useSalesAnalytics() {

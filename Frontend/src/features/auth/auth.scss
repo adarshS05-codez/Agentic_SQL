@@ -1,31 +1,30 @@
 @use "../../_vars" as *;
 
-.auth-layout {
+.auth-split {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: $off-white;
-  background-image:
-    radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.06) 0%, transparent 52%),
-    radial-gradient(circle at 82% 82%, rgba(190, 242, 100, 0.14) 0%, transparent 45%);
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  background: $white;
+
+  @media (max-width: 920px) {
+    grid-template-columns: 1fr;
+  }
 }
 
-.auth-card {
-  background: $white;
-  border: 1px solid $border;
-  border-radius: 20px;
-  padding: 36px;
-  width: 100%;
-  max-width: 440px;
-  box-shadow: $shadow-lg;
+.auth-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 48px 36px;
 
-  &__top {
+  @media (max-width: 600px) {
+    padding: 24px 20px;
+  }
+
+  &__nav {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
   }
 
   &__logo {
@@ -57,37 +56,54 @@
   }
 
   &__back {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     color: $text-secondary;
-    &:hover { color: $text-primary; }
+    padding: 6px 12px;
+    border-radius: $radius-pill;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover {
+      background: $surface;
+      color: $text-primary;
+    }
+  }
+
+  &__body {
+    width: 100%;
+    max-width: 400px;
+    margin: 32px auto;
   }
 
   &__title {
     font-family: $font-display;
-    font-size: 24px;
+    font-size: 30px;
     font-weight: 800;
     color: $text-primary;
-    letter-spacing: -0.03em;
-    margin-bottom: 6px;
+    letter-spacing: -0.035em;
+    text-align: center;
+    margin-bottom: 8px;
   }
 
   &__sub {
     font-size: 13.5px;
     color: $text-secondary;
-    margin-bottom: 24px;
+    text-align: center;
+    line-height: 1.55;
+    margin-bottom: 28px;
   }
 }
 
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 
   label {
     display: block;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
-    color: $text-primary;
+    color: $text-secondary;
     margin-bottom: 6px;
+    padding-left: 4px;
   }
 
   .input-wrap {
@@ -97,19 +113,19 @@
 
     .input-icon {
       position: absolute;
-      left: 12px;
+      left: 16px;
       color: $text-muted;
       pointer-events: none;
     }
 
     input {
-      padding-left: 36px;
-      padding-right: 38px;
+      padding-left: 42px;
+      padding-right: 42px;
     }
 
     .toggle-pwd {
       position: absolute;
-      right: 10px;
+      right: 14px;
       background: transparent;
       color: $text-muted;
       padding: 4px;
@@ -121,17 +137,17 @@
 
   input {
     width: 100%;
-    padding: 10px 13px;
-    border: 1px solid $border;
-    border-radius: 10px;
+    padding: 12px 18px;
+    border: 1px solid #d7dce3;
+    border-radius: $radius-pill;
     font-size: 14px;
     color: $text-primary;
     background: $white;
     transition: border-color 0.15s, box-shadow 0.15s;
 
     &:focus {
-      border-color: $accent;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      border-color: $obsidian;
+      box-shadow: 0 0 0 3px rgba(17, 19, 24, 0.08);
     }
 
     &::placeholder { color: $text-muted; }
@@ -140,10 +156,14 @@
 
 .strength-meter {
   margin-top: 10px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid $border-soft;
+  border-radius: 14px;
 
   &__bar {
     height: 5px;
-    background: $surface;
+    background: #e2e8f0;
     border-radius: 999px;
     overflow: hidden;
     margin-bottom: 6px;
@@ -184,23 +204,23 @@
   background: $danger-light;
   border: 1px solid #fecaca;
   color: $danger;
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: 12px;
+  padding: 10px 14px;
   font-size: 12.5px;
   font-weight: 500;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .btn-primary {
   width: 100%;
-  padding: 11px 16px;
+  padding: 13px 18px;
   background: $obsidian;
   color: $white;
   border-radius: $radius-pill;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   transition: background 0.15s, transform 0.1s;
-  margin-top: 8px;
+  margin-top: 10px;
 
   &:hover { background: #1e232c; }
   &:active { transform: scale(0.99); }
@@ -208,14 +228,136 @@
 }
 
 .auth-footer {
-  margin-top: 20px;
+  margin-top: 22px;
   text-align: center;
   font-size: 13.5px;
   color: $text-secondary;
 
   a {
-    color: $accent;
-    font-weight: 600;
+    color: #16a34a;
+    font-weight: 700;
     &:hover { text-decoration: underline; }
+  }
+}
+
+.auth-right {
+  padding: 20px;
+  display: flex;
+
+  @media (max-width: 920px) {
+    display: none;
+  }
+
+  &__panel {
+    flex: 1;
+    border-radius: 24px;
+    background: linear-gradient(160deg, #f1fbf4 0%, #e8f7ee 55%, #eef4ff 100%);
+    border: 1px solid #d9f0e2;
+    padding: 40px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  &__art {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 28px;
+
+    img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 20px;
+    }
+  }
+
+  &__float-card {
+    position: absolute;
+    left: 6px;
+    bottom: 14px;
+    background: $white;
+    border: 1px solid $border;
+    border-radius: 16px;
+    padding: 12px 16px;
+    box-shadow: 0 12px 30px rgba(15, 17, 23, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    .fc-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: $text-primary;
+    }
+
+    .fc-sub {
+      font-size: 11.5px;
+      color: $text-secondary;
+      margin-top: 2px;
+    }
+
+    .fc-ring {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: conic-gradient(#22c55e 0% 96%, #e5e7eb 96% 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      span {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: $white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: $text-primary;
+      }
+    }
+  }
+
+  &__dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+
+    span {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+
+      &.active {
+        width: 20px;
+        background: $obsidian;
+      }
+    }
+  }
+
+  &__caption {
+    text-align: center;
+    font-family: $font-display;
+    font-size: 20px;
+    font-weight: 700;
+    color: $text-primary;
+    line-height: 1.35;
+    max-width: 340px;
+
+    strong {
+      color: #16a34a;
+    }
   }
 }

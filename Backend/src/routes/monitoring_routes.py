@@ -43,3 +43,17 @@ def get_results(
     db: Session = Depends(get_db)
 ):
     return monitoring_controller.get_monitoring_results(current_user, db, batch_id=batch_id)
+
+
+@router.get("/custom-chart")
+def get_custom_chart(
+    x_col: str = "",
+    y_col: str = "",
+    agg: str = "sum",
+    limit: int = 10,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    return monitoring_controller.get_custom_chart(
+        current_user, db, x_col=x_col or None, y_col=y_col or None, agg=agg, limit=limit
+    )

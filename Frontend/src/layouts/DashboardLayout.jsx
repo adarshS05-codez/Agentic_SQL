@@ -27,7 +27,11 @@ export default function DashboardLayout({ children, title }) {
     <div className="dashboard-layout">
       <aside className="sidebar">
         <Link to="/" className="sidebar__logo">
-          <div className="logo-mark">C</div>
+          <img
+            src="/cereon-logo.jpg"
+            alt="Cereon"
+            style={{ width: 32, height: 32, borderRadius: 8, objectFit: "cover", border: "1px solid #e6e8ec" }}
+          />
           <span className="logo-text">Cereon</span>
         </Link>
 

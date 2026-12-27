@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import {
   Sparkles, Database, ShieldCheck, BarChart3, Upload,
   GitBranch, AlertTriangle, ArrowRight, FileSpreadsheet,
-  Search, Layers, CheckCircle2
+  Search, Layers, CheckCircle2, Laptop, Shirt, Dumbbell
 } from "lucide-react";
 import { useAuth } from "../../auth/hooks/useAuth";
 import "../landing.scss";
@@ -16,7 +16,11 @@ export default function LandingPage() {
       <div className="landing-nav-wrap">
         <nav className="landing-nav">
           <Link to="/" className="landing-nav__brand">
-            <span className="brand-dot"><Sparkles size={15} /></span>
+            <img
+              src="/cereon-logo.jpg"
+              alt="Cereon"
+              style={{ width: 30, height: 30, borderRadius: 8, objectFit: "cover", border: "1px solid #e6e8ec" }}
+            />
             <span>Cereon</span>
           </Link>
 
@@ -82,10 +86,11 @@ export default function LandingPage() {
             <aside className="preview-app__sidebar">
               <div>
                 <div className="mini-brand">
-                  <span style={{
-                    width: 24, height: 24, borderRadius: 7, background: "#2563eb",
-                    color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12
-                  }}>C</span>
+                  <img
+                    src="/cereon-logo.jpg"
+                    alt="Cereon"
+                    style={{ width: 24, height: 24, borderRadius: 7, objectFit: "cover", border: "1px solid #e6e8ec" }}
+                  />
                   Cereon
                 </div>
                 <div className="mini-nav">
@@ -118,8 +123,8 @@ export default function LandingPage() {
                 <div className="quick-tile peach">
                   <div className="tile-icon"><AlertTriangle size={17} color="#ea580c" /></div>
                   <div>
-                    <h4>Outlier Investigation</h4>
-                    <p>PyOD ECOD + IQR diagnostics</p>
+                    <h4>Business Rule Validation</h4>
+                    <p>Calculation, quantity &amp; date checks</p>
                   </div>
                 </div>
               </div>
@@ -159,24 +164,24 @@ export default function LandingPage() {
                   <div className="cat-list">
                     <div className="cat-row">
                       <div className="cat-left">
-                        <span className="cat-dot" style={{ background: "#eff6ff", color: "#2563eb" }}>E</span>
-                        <div><strong>Electronics</strong><small>High velocity</small></div>
+                        <span className="cat-dot" style={{ background: "#eff6ff", color: "#2563eb" }}><Laptop size={14} /></span>
+                        <div><strong>Electronics</strong><small>24 orders · Top category</small></div>
                       </div>
-                      <span className="cat-delta">+42%</span>
+                      <span className="cat-delta" style={{ color: "#2563eb" }}>₹2.45L</span>
                     </div>
                     <div className="cat-row">
                       <div className="cat-left">
-                        <span className="cat-dot" style={{ background: "#f0fdf4", color: "#16a34a" }}>C</span>
-                        <div><strong>Clothing</strong><small>Consistent margin</small></div>
+                        <span className="cat-dot" style={{ background: "#f0fdf4", color: "#16a34a" }}><Shirt size={14} /></span>
+                        <div><strong>Clothing</strong><small>19 orders · Steady demand</small></div>
                       </div>
-                      <span className="cat-delta">+18%</span>
+                      <span className="cat-delta" style={{ color: "#16a34a" }}>₹1.58L</span>
                     </div>
                     <div className="cat-row">
                       <div className="cat-left">
-                        <span className="cat-dot" style={{ background: "#fff7ed", color: "#ea580c" }}>F</span>
-                        <div><strong>Fitness</strong><small>Emerging growth</small></div>
+                        <span className="cat-dot" style={{ background: "#fff7ed", color: "#ea580c" }}><Dumbbell size={14} /></span>
+                        <div><strong>Fitness</strong><small>17 orders · Growing</small></div>
                       </div>
-                      <span className="cat-delta">+11%</span>
+                      <span className="cat-delta" style={{ color: "#ea580c" }}>₹0.98L</span>
                     </div>
                   </div>
                 </div>
@@ -226,13 +231,13 @@ export default function LandingPage() {
 
             <div className="service-card">
               <div className="service-card__icon peach"><AlertTriangle size={22} /></div>
-              <h3>Dual-Engine Anomaly Detection</h3>
+              <h3>Business Rule Validation</h3>
               <p>
-                Combines unsupervised PyOD ECOD multivariate scoring with statistical IQR outlier detection to flag unexpected spikes, drops, and data quality anomalies.
+                Validates record-level calculations, zero/negative quantities, missing required fields, duplicate records, and date sequences — grouped cleanly per affected order or record.
               </p>
               <div className="service-tags">
-                <span>PyOD ECOD</span>
-                <span>Statistical IQR</span>
+                <span>Calculation Checks</span>
+                <span>Rule Validation</span>
                 <span>Root-Cause Reports</span>
               </div>
             </div>

@@ -1,17 +1,47 @@
+import { useEffect, useState } from "react";
 import DashboardLayout from "../../../layouts/DashboardLayout";
 import { useSalesAnalytics } from "../hooks/useMonitoring";
+import { monitoringApi } from "../services/monitoring.api";
 import {
   ResponsiveContainer, BarChart, Bar, AreaChart, Area, LineChart, Line,
-  PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip
+  PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine
 } from "recharts";
-import { Send, Sparkles, AlertCircle, Database } from "lucide-react";
+import { Send, Sparkles, AlertCircle, Database, SlidersHorizontal } from "lucide-react";
 import "../monitoring.scss";
 
-const PIE_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#7c3aed", "#ec4899", "#06b6d4"];
+const CHART_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#7c3aed", "#ec4899", "#06b6d4", "#0ea5e9", "#f97316"];
 
 function formatNumber(val) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return "0";
   return Number(val).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+function formatAxisTick(v) {
+  if (typeof v !== "number") return v;
+  if (Math.abs(v) >= 100000) return `${(v / 100000).toFixed(1)}L`;
+  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(1)}k`;
+  return v;
+}
+
+function CustomAgentTooltip({ active, payload, label, yLabel }) {
+  if (!active || !payload || !payload.length) return null;
+  const item = payload[0];
+  const titleText = label || item.name || "";
+  return (
+    <div style={{
+      background: "#ffffff",
+      border: "1px solid #e6e8ec",
+      borderRadius: "10px",
+      padding: "10px 14px",
+      boxShadow: "0 8px 24px rgba(15,17,23,0.08)",
+      fontSize: "12.5px"
+    }}>
+      {titleText && <div style={{ fontWeight: 700, color: "#0f1117", marginBottom: "4px" }}>{titleText}</div>}
+      <div style={{ color: "#2563eb", fontWeight: 700 }}>
+        {yLabel || item.name}: {formatNumber(item.value)}
+      </div>
+    </div>
+  );
 }
 
 function CustomTrendTooltip({ active, payload, label, metricLabel }) {
@@ -38,44 +68,338 @@ function CustomTrendTooltip({ active, payload, label, metricLabel }) {
 }
 
 function DynamicAgentChart({ chart }) {
+  const [mode, setMode] = useState(chart?.chart_type || "bar");
+
+  useEffect(() => {
+    if (chart?.chart_type) setMode(chart.chart_type);
+  }, [chart?.chart_type, chart?.title]);
+
   if (!chart?.ok || !chart?.data?.length) return null;
-  const { chart_type, x_key, y_key, data, title } = chart;
+  const { x_key, y_key, data, title } = chart;
+  const yLabel = String(y_key || "Value").replace(/_/g, " ");
 
   return (
-    <div style={{ marginTop: "18px", background: "#ffffff", border: "1px solid #e6e8ec", borderRadius: "10px", padding: "16px" }}>
-      <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f1117", marginBottom: "12px" }}>
-        {title || "Visualization"}
+    <div style={{ marginTop: "18px", background: "#ffffff", border: "1px solid #e6e8ec", borderRadius: "12px", padding: "18px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "14px" }}>
+        <div style={{ fontSize: "13.5px", fontWeight: 700, color: "#0f1117" }}>
+          {title || "Visualization"}
+        </div>
+        <div style={{ display: "flex", gap: "4px", background: "#f5f6f8", padding: "3px", borderRadius: "8px" }}>
+          {[
+            { id: "bar", label: "Bar" },
+            { id: "area", label: "Area" },
+            { id: "line", label: "Line" },
+            { id: "pie", label: "Donut" },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setMode(opt.id)}
+              style={{
+                fontSize: "11.5px",
+                fontWeight: 600,
+                padding: "4px 10px",
+                borderRadius: "6px",
+                background: mode === opt.id ? "#111318" : "transparent",
+                color: mode === opt.id ? "#ffffff" : "#5e6472",
+              }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div style={{ width: "100%", height: 250 }}>
+
+      <div style={{ width: "100%", height: 280 }}>
         <ResponsiveContainer width="100%" height="100%">
-          {chart_type === "line" ? (
-            <LineChart data={data}>
+          {mode === "line" ? (
+            <LineChart data={data} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
-              <XAxis dataKey={x_key} tick={{ fontSize: 12, fill: "#6b7280" }} />
-              <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} />
-              <Tooltip />
-              <Line type="monotone" dataKey={y_key} stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} />
+              <XAxis dataKey={x_key} tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+              <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} />
+              <Line type="monotone" dataKey={y_key} stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3.5, fill: "#2563eb" }} activeDot={{ r: 5 }} />
             </LineChart>
-          ) : chart_type === "pie" ? (
+          ) : mode === "area" ? (
+            <AreaChart data={data} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="agentAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
+              <XAxis dataKey={x_key} tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+              <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} />
+              <Area type="monotone" dataKey={y_key} stroke="#2563eb" strokeWidth={2.5} fill="url(#agentAreaGrad)" activeDot={{ r: 5 }} />
+            </AreaChart>
+          ) : mode === "pie" ? (
             <PieChart>
-              <Pie data={data} dataKey={y_key} nameKey={x_key} cx="50%" cy="50%" outerRadius={85} label>
+              <Pie
+                data={data}
+                dataKey={y_key}
+                nameKey={x_key}
+                cx="50%"
+                cy="50%"
+                innerRadius={54}
+                outerRadius={90}
+                paddingAngle={3}
+              >
                 {data.map((_, idx) => (
-                  <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                  <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip />
+              <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} />
+              <Legend verticalAlign="bottom" height={32} wrapperStyle={{ fontSize: "12px" }} />
             </PieChart>
           ) : (
-            <BarChart data={data} barSize={28}>
+            <BarChart data={data} barSize={32} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
-              <XAxis dataKey={x_key} tick={{ fontSize: 12, fill: "#6b7280" }} />
-              <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} />
-              <Tooltip />
-              <Bar dataKey={y_key} fill="#2563eb" radius={[5, 5, 0, 0]} />
+              <XAxis dataKey={x_key} tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+              <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} cursor={{ fill: "rgba(37,99,235,0.05)" }} />
+              <Bar dataKey={y_key} radius={[6, 6, 0, 0]}>
+                {data.map((_, idx) => (
+                  <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                ))}
+              </Bar>
             </BarChart>
           )}
         </ResponsiveContainer>
       </div>
+    </div>
+  );
+}
+
+function CustomChartBuilder() {
+  const [xCol, setXCol] = useState("");
+  const [yCol, setYCol] = useState("");
+  const [agg, setAgg] = useState("sum");
+  const [limit, setLimit] = useState(10);
+  const [vizType, setVizType] = useState("bar");
+  const [payload, setPayload] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setBusy(true);
+    monitoringApi
+      .customChart({
+        x_col: xCol || undefined,
+        y_col: yCol || undefined,
+        agg,
+        limit,
+      })
+      .then((res) => {
+        if (!active) return;
+        const d = res.data;
+        setPayload(d);
+        if (!xCol && d?.x_col) setXCol(d.x_col);
+        if (!yCol && d?.y_col) setYCol(d.y_col);
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [xCol, yCol, agg, limit]);
+
+  const allCols = payload?.all_columns || [];
+  const numCols = payload?.numeric_columns || [];
+  const rows = payload?.data || [];
+  const yLabel = yCol === "__count__" ? "Record Count" : `${agg.toUpperCase()} of ${String(yCol || "Value").replace(/_/g, " ")}`;
+
+  if (!payload && !busy) return null;
+
+  return (
+    <div className="section-card">
+      <div className="section-card__header" style={{ flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <SlidersHorizontal size={16} color="#2563eb" />
+            <h2 style={{ margin: 0 }}>Custom Chart Builder</h2>
+          </div>
+          <p style={{ fontSize: "12.5px", color: "#6b7280", margin: "3px 0 0" }}>
+            Pick any X-Axis, Y-Axis, aggregation, and chart style from your uploaded dataset
+          </p>
+        </div>
+
+        <div style={{ display: "flex", gap: "4px", background: "#f5f6f8", padding: "3px", borderRadius: "8px" }}>
+          {[
+            { id: "bar", label: "Bar" },
+            { id: "hbar", label: "Horizontal" },
+            { id: "area", label: "Area" },
+            { id: "line", label: "Line" },
+            { id: "donut", label: "Donut" },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setVizType(m.id)}
+              style={{
+                fontSize: "12px",
+                fontWeight: 600,
+                padding: "4px 10px",
+                borderRadius: "6px",
+                background: vizType === m.id ? "#111318" : "transparent",
+                color: vizType === m.id ? "#ffffff" : "#5e6472",
+              }}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Power BI-style Field Controls */}
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+        gap: "12px",
+        padding: "14px",
+        background: "#f8fafc",
+        border: "1px solid #e6e8ec",
+        borderRadius: "10px",
+        marginBottom: "18px",
+      }}>
+        <div>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", marginBottom: "5px" }}>
+            X-Axis (Group By)
+          </label>
+          <select
+            value={xCol}
+            onChange={(e) => setXCol(e.target.value)}
+            style={{ width: "100%", padding: "7px 10px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "13px", background: "#fff" }}
+          >
+            {allCols.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", marginBottom: "5px" }}>
+            Y-Axis (Metric)
+          </label>
+          <select
+            value={yCol}
+            onChange={(e) => setYCol(e.target.value)}
+            style={{ width: "100%", padding: "7px 10px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "13px", background: "#fff" }}
+          >
+            {numCols.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+            <option value="__count__">Record Count (Rows)</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", marginBottom: "5px" }}>
+            Aggregation
+          </label>
+          <select
+            value={yCol === "__count__" ? "count" : agg}
+            disabled={yCol === "__count__"}
+            onChange={(e) => setAgg(e.target.value)}
+            style={{ width: "100%", padding: "7px 10px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "13px", background: "#fff" }}
+          >
+            <option value="sum">Sum</option>
+            <option value="avg">Average</option>
+            <option value="count">Count</option>
+            <option value="min">Minimum</option>
+            <option value="max">Maximum</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", marginBottom: "5px" }}>
+            Show Top
+          </label>
+          <select
+            value={limit}
+            onChange={(e) => setLimit(Number(e.target.value))}
+            style={{ width: "100%", padding: "7px 10px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "13px", background: "#fff" }}
+          >
+            <option value={5}>Top 5</option>
+            <option value={10}>Top 10</option>
+            <option value={20}>Top 20</option>
+            <option value={0}>All</option>
+          </select>
+        </div>
+      </div>
+
+      {busy && rows.length === 0 ? (
+        <div className="loader-wrap"><div className="spinner" /></div>
+      ) : rows.length === 0 ? (
+        <div className="empty-state" style={{ padding: "32px" }}>
+          <h3>No data for selected fields</h3>
+          <p>Upload a dataset or pick a different X-Axis / Y-Axis combination.</p>
+        </div>
+      ) : (
+        <div style={{ width: "100%", height: 300 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            {vizType === "donut" ? (
+              <PieChart>
+                <Pie data={rows} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={58} outerRadius={96} paddingAngle={3}>
+                  {rows.map((_, idx) => (
+                    <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} />
+                <Legend verticalAlign="bottom" height={32} wrapperStyle={{ fontSize: "12px" }} />
+              </PieChart>
+            ) : vizType === "hbar" ? (
+              <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 24, left: 20, bottom: 4 }} barSize={22}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+                <YAxis type="category" dataKey="label" width={130} tick={{ fontSize: 12, fill: "#0f1117", fontWeight: 600 }} axisLine={false} tickLine={false} />
+                <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} cursor={{ fill: "rgba(37,99,235,0.05)" }} />
+                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+                  {rows.map((_, idx) => (
+                    <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            ) : vizType === "line" ? (
+              <LineChart data={rows} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+                <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} />
+                <Line type="monotone" dataKey="value" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3.5, fill: "#2563eb" }} activeDot={{ r: 5 }} />
+              </LineChart>
+            ) : vizType === "area" ? (
+              <AreaChart data={rows} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="customAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+                <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} />
+                <Area type="monotone" dataKey="value" stroke="#2563eb" strokeWidth={2.5} fill="url(#customAreaGrad)" activeDot={{ r: 5 }} />
+              </AreaChart>
+            ) : (
+              <BarChart data={rows} barSize={32} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+                <Tooltip content={<CustomAgentTooltip yLabel={yLabel} />} cursor={{ fill: "rgba(37,99,235,0.05)" }} />
+                <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                  {rows.map((_, idx) => (
+                    <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            )}
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }
@@ -104,10 +428,12 @@ export default function SalesAnalytics() {
     askError, handleAsk,
   } = useSalesAnalytics();
 
+  const [segmentChartMode, setSegmentChartMode] = useState("bar");
   const trends = trendData.trends || [];
   const segments = trendData.segment_breakdown || [];
   const metricLabel = (trendData.metric_name || "Value").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   const totalMetric = trends.reduce((acc, t) => acc + (Number(t.revenue) || 0), 0);
+  const avgTrendMetric = trends.length > 0 ? totalMetric / trends.length : 0;
   const peakRow = trends.reduce((best, t) => (!best || t.revenue > best.revenue ? t : best), null);
   const sqlRows = aiResponse?.sql_result?.rows || [];
   const sqlCols = aiResponse?.sql_result?.columns || [];
@@ -307,7 +633,7 @@ export default function SalesAnalytics() {
             </div>
 
             <div style={{ display: "flex", gap: "4px", background: "#f5f6f8", padding: "3px", borderRadius: "8px" }}>
-              {["area", "bar"].map((mode) => (
+              {["area", "bar", "line"].map((mode) => (
                 <button
                   key={mode}
                   type="button"
@@ -369,16 +695,27 @@ export default function SalesAnalytics() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
                   <XAxis dataKey="period" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v} />
+                  <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
                   <Tooltip content={<CustomTrendTooltip metricLabel={metricLabel} />} />
+                  {avgTrendMetric > 0 && <ReferenceLine y={avgTrendMetric} stroke="#94a3b8" strokeDasharray="4 4" />}
                   <Area type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2.5} fill="url(#trendGrad)" activeDot={{ r: 5 }} />
                 </AreaChart>
+              ) : chartMode === "line" ? (
+                <LineChart data={trends} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
+                  <XAxis dataKey="period" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
+                  <Tooltip content={<CustomTrendTooltip metricLabel={metricLabel} />} />
+                  {avgTrendMetric > 0 && <ReferenceLine y={avgTrendMetric} stroke="#94a3b8" strokeDasharray="4 4" />}
+                  <Line type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3.5, fill: "#2563eb" }} activeDot={{ r: 5 }} />
+                </LineChart>
               ) : (
                 <BarChart data={trends} barSize={28} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
                   <XAxis dataKey="period" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v} />
+                  <YAxis tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={formatAxisTick} />
                   <Tooltip content={<CustomTrendTooltip metricLabel={metricLabel} />} cursor={{ fill: "rgba(37,99,235,0.05)" }} />
+                  {avgTrendMetric > 0 && <ReferenceLine y={avgTrendMetric} stroke="#94a3b8" strokeDasharray="4 4" />}
                   <Bar dataKey="revenue" fill="#2563eb" radius={[6, 6, 0, 0]} />
                 </BarChart>
               )}
@@ -387,30 +724,8 @@ export default function SalesAnalytics() {
         )}
       </div>
 
-      {/* Segment Breakdown Chart */}
-      {segments.length > 0 && (
-        <div className="section-card">
-          <div className="section-card__header">
-            <div>
-              <h2>Top Segments by {(trendData.segment_column || "Category").replace(/_/g, " ")}</h2>
-              <p style={{ fontSize: "12.5px", color: "#6b7280", margin: "2px 0 0" }}>
-                Total {metricLabel} grouped by {trendData.segment_column}
-              </p>
-            </div>
-          </div>
-          <div style={{ width: "100%", height: 260 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={segments} layout="vertical" margin={{ top: 4, right: 24, left: 20, bottom: 4 }} barSize={20}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 12, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v} />
-                <YAxis type="category" dataKey="label" width={110} tick={{ fontSize: 12, fill: "#0f1117", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(val) => [formatNumber(val), metricLabel]} />
-                <Bar dataKey="value" fill="#2563eb" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
+      {/* Power BI-Style Custom Chart Builder */}
+      <CustomChartBuilder />
     </DashboardLayout>
   );
 }

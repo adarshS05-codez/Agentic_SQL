@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/ecommerce_monitoring"
     SECRET_KEY: str = "cereon-dev-secret-key-change-in-production-12345"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080  # 7 days
 
     OPENAI_API_KEY: str = ""
     GROQ_API_KEY: str = ""

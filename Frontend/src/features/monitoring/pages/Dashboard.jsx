@@ -2,6 +2,9 @@ import { Link, useNavigate } from "react-router-dom";
 import DashboardLayout from "../../../layouts/DashboardLayout";
 import { useDashboardOverview } from "../hooks/useMonitoring";
 import {
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip
+} from "recharts";
+import {
   TrendingUp, ShoppingCart, DollarSign, XCircle, AlertCircle,
   BarChart2, AlertTriangle, Upload, Database, Package, Percent, IndianRupee, Hash
 } from "lucide-react";
@@ -31,9 +34,27 @@ function isPercentMetric(label) {
   return l.includes("percent") || l.includes("pct") || l.includes("rate");
 }
 
+function fmtOverviewVal(val) {
+  if (val === null || val === undefined || val === "") return "—";
+  if (typeof val === "number") {
+    return Number.isInteger(val) ? val.toLocaleString("en-IN") : val.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+  return String(val);
+}
+
+function severityBadgeClass(sev) {
+  const s = String(sev || "info").toLowerCase();
+  if (s === "critical" || s === "high") return "critical";
+  if (s === "warning" || s === "medium") return "warning";
+  return "info";
+}
+
 export default function Dashboard() {
-  const { kpis, anomalies, loading, error, hasData } = useDashboardOverview();
+  const { kpis, anomalies, trends, loading, error, hasData } = useDashboardOverview();
   const navigate = useNavigate();
+
+  const trendRows = (trends?.trends || []).slice(-10);
+  const trendMetricLabel = (trends?.metric_name || "Metric").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
   return (
     <DashboardLayout title="Dashboard">
@@ -139,21 +160,45 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Quick Action Navigation */}
-          <div style={{ display: "flex", gap: "12px", marginBottom: "24px" }}>
-            <button className="btn-solid" onClick={() => navigate("/analytics")}>
-              <BarChart2 size={15} /> Deep Analytics & Q&A
-            </button>
-            <button className="btn-outline" onClick={() => navigate("/anomalies")}>
-              <AlertTriangle size={15} /> View Anomalies ({anomalies.length})
-            </button>
-          </div>
+          {/* Trend Chart */}
+          {trendRows.length > 0 && (
+            <div className="section-card">
+              <div className="section-card__header" style={{ marginBottom: "14px" }}>
+                <div>
+                  <h2>{trendMetricLabel} Trend</h2>
+                  <p style={{ fontSize: "12px", color: "#6b7280", marginTop: "2px" }}>
+                    Recent {trendRows.length} periods
+                  </p>
+                </div>
+                <Link to="/analytics" className="btn-ghost" style={{ fontSize: "12px" }}>
+                  Open Analytics →
+                </Link>
+              </div>
+              <div style={{ width: "100%", height: 220 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={trendRows} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="overviewTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#2563eb" stopOpacity={0.22} />
+                        <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e8eaed" vertical={false} />
+                    <XAxis dataKey="period" tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v)} />
+                    <Tooltip formatter={(val) => [fmtOverviewVal(val), trendMetricLabel]} />
+                    <Area type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2.5} fill="url(#overviewTrendGrad)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
 
-          {/* Recent Anomalies Section */}
+          {/* Recent Flagged Records Section */}
           {anomalies.length > 0 && (
             <div className="section-card">
               <div className="section-card__header">
-                <h2>Recent Detected Outliers & Anomalies</h2>
+                <h2>Recent Orders Requiring Attention</h2>
                 <Link to="/anomalies" className="btn-ghost" style={{ fontSize: "12.5px" }}>
                   View all ({anomalies.length}) →
                 </Link>
@@ -163,37 +208,48 @@ export default function Dashboard() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Metric</th>
-                      <th>Observed</th>
+                      <th>Record / Order ID</th>
+                      <th>Issue</th>
+                      <th>Actual</th>
                       <th>Expected</th>
-                      <th>Deviation</th>
                       <th>Severity</th>
+                      <th>Status</th>
                       <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {anomalies.slice(0, 5).map((a) => (
                       <tr key={a.id}>
-                        <td style={{ fontWeight: 600 }}>{a.metric_name}</td>
-                        <td>{Number(a.observed_value).toLocaleString()}</td>
-                        <td>{Number(a.expected_value).toLocaleString()}</td>
+                        <td style={{ fontWeight: 600, color: "#0f1117" }}>
+                          {a.record_key || a.metric_name}
+                        </td>
                         <td>
-                          <span className={`deviation ${a.deviation_percentage < 0 ? "negative" : "positive"}`}>
-                            {a.deviation_percentage > 0 ? "+" : ""}{Number(a.deviation_percentage).toFixed(1)}%
+                          <div style={{ fontWeight: 600, fontSize: "13px", color: "#111827" }}>
+                            {a.issue_title || a.issue_type || a.metric_name}
+                          </div>
+                          {a.description && (
+                            <div style={{ fontSize: "12px", color: "#6b7280", maxWidth: "340px" }}>
+                              {a.description}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ fontWeight: 600 }}>{fmtOverviewVal(a.observed_value)}</td>
+                        <td>{fmtOverviewVal(a.expected_value)}</td>
+                        <td>
+                          <span className={`severity-badge ${severityBadgeClass(a.severity)}`}>
+                            {a.severity}
                           </span>
                         </td>
                         <td>
-                          <span className={`severity-badge ${a.severity.toLowerCase()}`}>
-                            {a.severity}
-                          </span>
+                          <span className={`status-badge ${a.status}`}>{a.status}</span>
                         </td>
                         <td>
                           <button
                             className="btn-outline"
                             style={{ fontSize: "12px", padding: "4px 10px" }}
-                            onClick={() => navigate(`/investigations?anomaly=${a.id}`)}
+                            onClick={() => navigate("/anomalies")}
                           >
-                            Investigate
+                            Review
                           </button>
                         </td>
                       </tr>
